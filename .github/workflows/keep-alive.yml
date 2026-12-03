@@ -1,0 +1,29 @@
+# Keeps the free Supabase project awake: the free plan pauses a project after 7 days without use.
+# Every 3 days this asks the server for its public status (no login, no data changed).
+name: Keep server awake
+
+on:
+  schedule:
+    - cron: '17 6 */3 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the server for its status
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o out.json -w '%{http_code}' -X POST \
+              'https://gyrcelsrahhigdxihnay.supabase.co/functions/v1/academy?forceFunctionRegion=ap-northeast-1' \
+              -H 'Origin: https://shrimpshack-academy.github.io' \
+              -H 'Content-Type: application/json' \
+              -d '{"action":"system.status","params":{}}')
+            cat out.json; echo
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 60
+          done
+          echo "Server did not answer 200 (last: $code)"; exit 1
